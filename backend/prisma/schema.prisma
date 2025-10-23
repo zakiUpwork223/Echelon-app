@@ -1,0 +1,350 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator erd {
+  provider = "prisma-erd-generator"
+}
+
+generator dbml {
+  provider = "prisma-dbml-generator"
+}
+
+// Represents a user of the system, including customers, riders, and restaurants
+model User {
+  id                  String              @id @default(uuid())
+  name                String        
+  age                 String?        
+  gender              Gender              @default(MALE)
+  address             Address[]           @relation("UserAddress")
+  contactNumber       String        
+  email               String              @unique
+  password            String 
+  image               String?       
+  is_emailVerified    Boolean             @default(false)
+  is_Active           Boolean             @default(true)
+  role                UserRole            @default(CUSTOMER)
+  orders              Order[]             // One user can place multiple orders (one-to-many)
+  restaurants         Restaurant[]        @relation("RestaurantOwners") // One user can be associated with multiple restaurants (one-to-many)
+  Cart                Cart?        
+  vehicle             Vehicle?            @relation("VehicleOwner") // Each rider-user has their own vehicle
+  Delivery            Delivery[]        
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  @@map("user")
+}
+
+model Address {
+  id                  String              @id @default(uuid())
+  type                AddressType       
+  street              String        
+  city                String        
+  country             String        
+  user                User                @relation("UserAddress", fields: [userId], references: [id],onDelete: Cascade) // Each address belongs to a user
+  userId              String        
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  @@map("address")
+}
+
+model VerifyUser {
+  id                  String              @id @default(uuid())
+  email               String              @unique //email
+  otp                 String            
+  verificationTries   Int                 @default(0)
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  @@map(name: "verifyUser")
+}
+
+// Represents a restaurant offering food for delivery
+model Restaurant {
+  id                  String              @id @default(uuid())
+  name                String             
+  description         String
+  address             String
+  city                String
+  cuisineType         FoodCategory[]     
+  contactNumber       String
+  image               String?             // Add cover photo
+  deliveryCharges     Float               // Add delivery charges
+  openingTime         String              // Add opening time
+  closingTime         String              // Add closing time
+  status              RestaurantStatus    @default(OPEN)
+  owner               User                @relation("RestaurantOwners", fields: [ownerId], references: [id],onDelete: Cascade) // One restaurant is owned by one user (one-to-one)
+  ownerId             String
+  location            Location?           @relation("ResturantLocation")
+  menuItems           MenuItem[]          @relation("ResturantMenuItem")// One restaurant can have multiple menu items (one-to-many)
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+}
+
+// Represents a location with latitude and longitude coordinates
+model Location {
+  id                  String              @id @default(uuid())
+  latitude            Float
+  longitude           Float
+  restaurant          Restaurant          @relation("ResturantLocation",fields: [restaurantId], references: [id],onDelete: Cascade) // Add location coordinates
+  restaurantId        String              @unique
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+}
+
+// Represents an individual food item available for ordering
+model MenuItem {
+  id                  String              @id @default(uuid())
+  name                String
+  description         String
+  price               Float
+  image               String?             // Add item photo
+  restaurant          Restaurant          @relation("ResturantMenuItem",fields: [restaurantId], references: [id],onDelete: Cascade)
+  restaurantId        String
+  categories          FoodCategory[]      // enum
+  cartItems           CartItem[]
+  orderItem           OrderItem[]
+  variations          ItemVariation[]     @relation("MenuItemVariations")// Array of variations for the item
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+}
+
+// Represents a variation of a menu item which will be add when our item will be in cart(e.g., flavors for soft drinks, sizes for pizzas, etc.)
+model ItemVariation {
+  id                  String              @id @default(uuid())
+  name                String              // Name of the variation (e.g., "Flavor", "Size")
+  value               String              // Value of the variation (e.g., "Cheese", "Large")
+  type                VariationType       // Type of the variation (e.g., "Flavor", "Size")
+  menuItem            MenuItem?           @relation("MenuItemVariations",fields: [menuItemId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  menuItemId          String?     
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+}
+
+// Represents a cart for a customer
+model Cart {
+  id                  String              @id @default(uuid())
+  customer            User                @relation(fields: [customerId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  customerId          String              @unique
+  items               CartItem[]          
+  orders              Order?              // One cart can have multiple orders
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+}
+
+// Represents an item in the cart with variations
+model CartItem {
+  id                  String              @id @default(uuid())
+  item                MenuItem            @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  itemId              String              // ID of the menu item
+  quantity            Int
+  cart                Cart                @relation(fields: [cartId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  cartId              String
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+}
+
+// Represents an order placed by a customer
+model Order {
+  id                  String              @id @default(uuid())
+  customer            User                @relation(fields: [customerId], references: [id])
+  customerId          String
+  notes               String?
+  deliveryAddress     String
+  amount              Int
+  totalDiscount       Int?
+  totalAmount         Int
+  orderDate           DateTime            @default(now())
+  status              OrderStatus         @default(PENDING)
+  payment_method      PaymentMode         @default(CASH)
+  paymentIntentId     String?       
+  refundId            String?       
+  cart                Cart                @relation(fields: [cartId], references: [id])
+  cartId              String              @unique
+  isPickup            Boolean             @default(false)
+  isDelivery          Boolean             @default(true)
+  delivery            Delivery?           @relation("OrderToDeliver")
+  items               OrderItem[] 
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+}
+
+// Represents an item in the order with variations
+model OrderItem {
+  id                  String              @id @default(uuid())
+  item                MenuItem            @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  itemId              String              // ID of the menu item
+  quantity            Int
+  order               Order               @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  orderId             String
+  orderStatus         OrderStatus         @default(PENDING) // Added order status
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+}
+
+
+// Represents the mode of transportation used for deliveries
+model Vehicle {
+  id                  String              @id @default(uuid())
+  color               String
+  engineNumber        String?
+  registrationNumber  String            
+  type                VehicleType?            
+  condition           VehicleCondition
+  vehicleOwner        User                @relation("VehicleOwner", fields: [userId], references: [id], onDelete: Cascade) // Each rider has their own vehicle
+  userId              String              @unique
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+}
+
+model Delivery {
+  id                  String              @id @default(uuid())
+  order               Order               @relation("OrderToDeliver", fields: [orderId], references: [id])
+  orderId             String              @unique
+  riderId             String      
+  rider               User                @relation(fields: [riderId], references: [id])
+  status              DeliveryStatus      @default(PENDING)
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+}
+
+// Represents the role of a user (Customer, Rider, Restaurant)
+enum UserRole {
+  ADMIN
+  CUSTOMER
+  RIDER
+  RESTAURANT
+}
+
+enum Gender {
+MALE
+FEMALE
+TRANSGENDER
+}
+
+enum AddressType {
+  HOME
+  OFFICE
+  HOSTEL
+  WORKSHOP
+  WAREHOUSE
+  FACTORY
+  APARTMENT
+}
+
+enum RestaurantStatus {
+  OPEN
+  CLOSED
+  UNDER_RENOVATION
+  TEMPORARILY_CLOSED
+}
+
+// Represents a Cuisines of food (e.g., Chinese, Asian)
+enum FoodCategory {
+  PAKISTANI
+  FAST_FOOD
+  CHINESE
+  PIZZA
+  BURGERS
+  SHAWARMA
+  PARATHA
+  PARATHA_ROLLS
+  WRAPS
+  PASTA
+  BBQ
+  HALEEM
+  BIRYANI
+  SEAFOOD
+  DESSERTS
+  BROAST
+  HALWA_PURI
+  KARAHI
+  HANDI
+  TEA_COFFEE
+  PULAO
+  SAMOSA
+  CAKES
+  SHAKES
+  STEAK
+  VEGETARIAN
+  WESTERN
+  SAVOURIES
+  QEEMA
+  NIHARI
+  STEAM
+  AMERICAN
+  ARABIAN
+  ICE_CREAM
+  BEVERAGES
+  HEALTHY_FOOD
+  SANDWICHES
+  INDIAN
+  AFGHAN
+  MIDDLE_EASTERN
+  ITALIAN
+  THAI
+  MEXICAN
+  JAPANESE
+  CONTINENTAL
+  FRENCH
+}
+
+// Represents the type of variation (e.g., Flavor, Size, etc.)
+enum VariationType {
+  FLAVOR
+  SIZE
+  SPICY_LEVEL
+  CRUST_TYPE
+  TOPPING
+  SAUCE
+  COOKING_METHOD
+  ALLERGEN
+  DIETARY_RESTRICTION
+  CUT
+  FILLING
+  SIDE
+  DIP
+  BASE
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  COOKING
+  DISPATCHED
+  CANCELED
+}
+
+enum PaymentMode {
+  CASH
+  CARD
+  JazzCash
+}
+
+enum RiderStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum DeliveryStatus {
+  PENDING
+  PICKED
+  COMPLETED
+}
+
+ enum VehicleType {
+  MOTORCYCLE 
+  BICYCLE
+  CAR
+  VAN 
+  Other
+}
+
+enum VehicleCondition {
+  NEW
+  USED
+  REFURBISHED
+}

@@ -1,0 +1,350 @@
+//// ------------------------------------------------------
+//// THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+//// ------------------------------------------------------
+
+Table user {
+  id String [pk]
+  name String [not null]
+  age String
+  gender Gender [not null, default: 'MALE']
+  address address [not null]
+  contactNumber String [not null]
+  email String [unique, not null]
+  password String [not null]
+  image String
+  is_emailVerified Boolean [not null, default: false]
+  is_Active Boolean [not null, default: true]
+  role UserRole [not null, default: 'CUSTOMER']
+  orders Order [not null]
+  restaurants Restaurant [not null]
+  Cart Cart
+  vehicle Vehicle
+  Delivery Delivery [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table address {
+  id String [pk]
+  type AddressType [not null]
+  street String [not null]
+  city String [not null]
+  country String [not null]
+  user user [not null]
+  userId String [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table verifyUser {
+  id String [pk]
+  email String [unique, not null]
+  otp String [not null]
+  verificationTries Int [not null, default: 0]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table Restaurant {
+  id String [pk]
+  name String [not null]
+  description String [not null]
+  address String [not null]
+  city String [not null]
+  cuisineType FoodCategory[] [not null]
+  contactNumber String [not null]
+  image String
+  deliveryCharges Float [not null]
+  openingTime String [not null]
+  closingTime String [not null]
+  status RestaurantStatus [not null, default: 'OPEN']
+  owner user [not null]
+  ownerId String [not null]
+  location Location
+  menuItems MenuItem [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table Location {
+  id String [pk]
+  latitude Float [not null]
+  longitude Float [not null]
+  restaurant Restaurant [not null]
+  restaurantId String [unique, not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table MenuItem {
+  id String [pk]
+  name String [not null]
+  description String [not null]
+  price Float [not null]
+  image String
+  restaurant Restaurant [not null]
+  restaurantId String [not null]
+  categories FoodCategory[] [not null]
+  cartItems CartItem [not null]
+  orderItem OrderItem [not null]
+  variations ItemVariation [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table ItemVariation {
+  id String [pk]
+  name String [not null]
+  value String [not null]
+  type VariationType [not null]
+  menuItem MenuItem
+  menuItemId String
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table Cart {
+  id String [pk]
+  customer user [not null]
+  customerId String [unique, not null]
+  items CartItem [not null]
+  orders Order
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table CartItem {
+  id String [pk]
+  item MenuItem [not null]
+  itemId String [not null]
+  quantity Int [not null]
+  cart Cart [not null]
+  cartId String [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table Order {
+  id String [pk]
+  customer user [not null]
+  customerId String [not null]
+  notes String
+  deliveryAddress String [not null]
+  amount Int [not null]
+  totalDiscount Int
+  totalAmount Int [not null]
+  orderDate DateTime [default: `now()`, not null]
+  status OrderStatus [not null, default: 'PENDING']
+  payment_method PaymentMode [not null, default: 'CASH']
+  paymentIntentId String
+  refundId String
+  cart Cart [not null]
+  cartId String [unique, not null]
+  isPickup Boolean [not null, default: false]
+  isDelivery Boolean [not null, default: true]
+  delivery Delivery
+  items OrderItem [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table OrderItem {
+  id String [pk]
+  item MenuItem [not null]
+  itemId String [not null]
+  quantity Int [not null]
+  order Order [not null]
+  orderId String [not null]
+  orderStatus OrderStatus [not null, default: 'PENDING']
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table Vehicle {
+  id String [pk]
+  color String [not null]
+  engineNumber String
+  registrationNumber String [not null]
+  type VehicleType
+  condition VehicleCondition [not null]
+  vehicleOwner user [not null]
+  userId String [unique, not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table Delivery {
+  id String [pk]
+  order Order [not null]
+  orderId String [unique, not null]
+  riderId String [not null]
+  rider user [not null]
+  status DeliveryStatus [not null, default: 'PENDING']
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Enum UserRole {
+  ADMIN
+  CUSTOMER
+  RIDER
+  RESTAURANT
+}
+
+Enum Gender {
+  MALE
+  FEMALE
+  TRANSGENDER
+}
+
+Enum AddressType {
+  HOME
+  OFFICE
+  HOSTEL
+  WORKSHOP
+  WAREHOUSE
+  FACTORY
+  APARTMENT
+}
+
+Enum RestaurantStatus {
+  OPEN
+  CLOSED
+  UNDER_RENOVATION
+  TEMPORARILY_CLOSED
+}
+
+Enum FoodCategory {
+  PAKISTANI
+  FAST_FOOD
+  CHINESE
+  PIZZA
+  BURGERS
+  SHAWARMA
+  PARATHA
+  PARATHA_ROLLS
+  WRAPS
+  PASTA
+  BBQ
+  HALEEM
+  BIRYANI
+  SEAFOOD
+  DESSERTS
+  BROAST
+  HALWA_PURI
+  KARAHI
+  HANDI
+  TEA_COFFEE
+  PULAO
+  SAMOSA
+  CAKES
+  SHAKES
+  STEAK
+  VEGETARIAN
+  WESTERN
+  SAVOURIES
+  QEEMA
+  NIHARI
+  STEAM
+  AMERICAN
+  ARABIAN
+  ICE_CREAM
+  BEVERAGES
+  HEALTHY_FOOD
+  SANDWICHES
+  INDIAN
+  AFGHAN
+  MIDDLE_EASTERN
+  ITALIAN
+  THAI
+  MEXICAN
+  JAPANESE
+  CONTINENTAL
+  FRENCH
+}
+
+Enum VariationType {
+  FLAVOR
+  SIZE
+  SPICY_LEVEL
+  CRUST_TYPE
+  TOPPING
+  SAUCE
+  COOKING_METHOD
+  ALLERGEN
+  DIETARY_RESTRICTION
+  CUT
+  FILLING
+  SIDE
+  DIP
+  BASE
+}
+
+Enum OrderStatus {
+  PENDING
+  CONFIRMED
+  COOKING
+  DISPATCHED
+  CANCELED
+}
+
+Enum PaymentMode {
+  CASH
+  CARD
+  JazzCash
+}
+
+Enum RiderStatus {
+  ACTIVE
+  INACTIVE
+}
+
+Enum DeliveryStatus {
+  PENDING
+  PICKED
+  COMPLETED
+}
+
+Enum VehicleType {
+  MOTORCYCLE
+  BICYCLE
+  CAR
+  VAN
+  Other
+}
+
+Enum VehicleCondition {
+  NEW
+  USED
+  REFURBISHED
+}
+
+Ref: address.userId > user.id [delete: Cascade]
+
+Ref: Restaurant.ownerId > user.id [delete: Cascade]
+
+Ref: Location.restaurantId - Restaurant.id [delete: Cascade]
+
+Ref: MenuItem.restaurantId > Restaurant.id [delete: Cascade]
+
+Ref: ItemVariation.menuItemId > MenuItem.id [delete: Cascade]
+
+Ref: Cart.customerId - user.id [delete: Cascade]
+
+Ref: CartItem.itemId > MenuItem.id [delete: Cascade]
+
+Ref: CartItem.cartId > Cart.id [delete: Cascade]
+
+Ref: Order.customerId > user.id
+
+Ref: Order.cartId - Cart.id
+
+Ref: OrderItem.itemId > MenuItem.id [delete: Cascade]
+
+Ref: OrderItem.orderId > Order.id [delete: Cascade]
+
+Ref: Vehicle.userId - user.id [delete: Cascade]
+
+Ref: Delivery.orderId - Order.id
+
+Ref: Delivery.riderId > user.id
